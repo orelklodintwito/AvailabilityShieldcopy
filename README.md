@@ -53,6 +53,23 @@ npm run dev:frontend
 Open `http://localhost:5173` in a browser. Layer 4 is optional for the
 dashboard and must be run from an Administrator Windows terminal.
 
+### Generate local Layer 4 traffic
+
+With the local Gateway and the Administrator PyDivert process running, use a
+second PowerShell window in the repository folder to create a few local TCP
+connections to Gateway port 4000:
+
+```powershell
+1..5 | ForEach-Object { curl.exe -s http://127.0.0.1:4000/ | Out-Null }
+```
+
+This command sends five local HTTP requests. Each new connection creates TCP
+traffic that the Windows PyDivert agent can observe, so the **Layer 4** page
+can update its SYN, allowed and event telemetry. It is a local Layer 4
+demonstration only; it does not send traffic to Render, does not test an
+external site, and does not create Layer 7 cloud-simulator events. Use the
+dashboard's **Simulator** view separately for the bounded Layer 7 demo.
+
 ## Use the dashboard
 
 The sidebar provides the following views:
