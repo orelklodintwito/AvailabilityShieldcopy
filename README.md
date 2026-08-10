@@ -1,124 +1,155 @@
 # AvailabilityShield
 
-AvailabilityShield is a Layer 7 reverse-proxy protection system with an optional local Windows Layer 4 SYN guard. The Gateway can protect the included demo app or any public HTTP/HTTPS site supplied by the lecturer, applying rate limit, delay, queue and drop decisions before forwarding traffic. MongoDB stores request logs, security events and metric snapshots; a React dashboard displays the decisions.
+AvailabilityShield is a Layer 7 reverse-proxy protection system with an
+optional Windows-only Layer 4 SYN guard. The Gateway classifies requests and
+applies rate-limit, delay, queue, drop and alert decisions before forwarding
+allowed traffic to the active public target.
 
-## Live demo
+## Live services
 
-- [Open the AvailabilityShield Dashboard](https://availabilityshield-dashboard.onrender.com/)
-- [API health check](https://availabilityshield-api.onrender.com/__shield/health)
+- Dashboard: <https://availabilityshield-dashboard.onrender.com/>
+- Gateway/API: <https://availabilityshield-api.onrender.com/>
+- Protected demo app: <https://availabilityshield-protected-app.onrender.com/>
+- Health check: <https://availabilityshield-api.onrender.com/__shield/health>
 
-The free Render deployment runs the Layer 7 gateway, protected app and React dashboard. The PyDivert Layer 4 guard remains a local Windows component. Configure a MongoDB Atlas free cluster in Render with `MONGODB_URI` before using the deployment as a persistent demo.
+Render hosts the Dashboard, Gateway and Protected App as separate services.
+MongoDB Atlas stores request logs, security events, metric snapshots and the
+active target configuration. The PyDivert Layer 4 agent runs locally on
+Windows and can send its heartbeat, metrics and events to the cloud Gateway.
 
-To show the live Windows Layer 4 status in the cloud dashboard, configure
-`LAYER4_AGENT_TOKEN` on the Render Gateway, then set the same secret together
-with `LAYER4_GATEWAY_URL=https://availabilityshield-api.onrender.com` on the
-elevated Windows PowerShell process that runs `npm run dev:layer4`. The agent
-sends heartbeat, metrics and events to the Gateway over HTTPS and MongoDB keeps
-the latest snapshot. This synchronizes telemetry; PyDivert still protects only
-traffic crossing that Windows computer, not all traffic sent to Render.
+## Architecture
+
+```text
+Client
+  |
+  v
+Layer 7 Gateway (Render)
+  |-- rate limit / delay / queue / drop / alert
+  v
+Active public target (included Protected App or lecturer-supplied site)
+  |
+  v
+MongoDB Atlas + React Dashboard
+
+Windows computer (local only)
+  PyDivert Layer 4 SYN guard
+  |-- observes local TCP traffic on port 4000
+  '-- sends telemetry to the cloud Gateway over HTTPS
+```
+
+Layer 4 telemetry synchronization does not make PyDivert inspect every TCP
+connection reaching Render. It protects and observes traffic crossing the
+Windows computer only.
+
+## Lecturer quick start
+
+1. Open the Dashboard URL above.
+2. To run the bounded cloud demo, open **Simulator**, choose a scenario and
+   enter the same `SHIELD_ADMIN_TOKEN` configured on the Render Gateway.
+3. To protect a lecturer-supplied public site, open **Settings**, enter its
+   public `http://` or `https://` URL, enter the admin token, click **Check
+   target**, and then click **Save target**.
+4. Send requests through the Gateway URL, not directly to the target. For
+   example, if the target exposes `/products`, open:
+   `https://availabilityshield-api.onrender.com/products`.
+5. Inspect **Traffic Monitor**, **Alerts**, **Mitigation**, **Queue** and
+   **Reports** for the resulting decisions and metrics.
+
+### Website admin token
+
+When the website requests an admin token, use:
+
+```text
+AvailabilityShieldDemo2026!
+```
+
+The cloud Simulator is restricted to the included Protected App and is
+rejected when an external target is active.
+
+## Dashboard views
+
+- **Dashboard** — overall protection status and current traffic health.
+- **Alerts** — warnings and high-severity security events.
+- **Traffic Monitor** — request counts, status codes, decisions and latency.
+- **Mitigation** — allow, delay, queue and drop activity.
+- **Policies** — active Layer 7 endpoint classifications and rate limits.
+- **Queue** — heavy-request queue and wait-time telemetry.
+- **Layer 4** — PyDivert health, SYN counters, sources and events.
+- **Reports** — JSON, CSV and PDF exports.
+- **Simulator** — bounded, allow-listed demo scenarios.
+- **Settings** — active protected target and reachability check.
+- **System Health** — Gateway, database and target health checks.
+
+All Dashboard data is read through the Gateway API. The browser never connects
+directly to MongoDB or to the protected target.
 
 ## Run locally
 
-Requirements: Node.js 18+, npm, and (for Layer 4) Python 3, PyDivert and
-Administrator privileges on Windows.
+Requirements: Node.js 18+, npm, Python 3, PyDivert and Administrator
+PowerShell on Windows for Layer 4.
 
-Install all Node dependencies:
+From the repository root:
 
-```bash
+```powershell
 npm run install:all
-```
-
-For the complete local demonstration, open Administrator PowerShell in the
-repository folder and run:
-
-```bash
 py -3 -m pip install -r layer4/requirements.txt
 npm run dev:all
 ```
 
-This starts four processes: Protected App (`http://localhost:3000`), Gateway
-and API (`http://localhost:4000`), React/Vite dashboard
-(`http://localhost:5173`), and the Windows PyDivert Layer 4 guard. Keep this
-terminal open. Press `Ctrl+C` to stop the stack.
+`npm run dev:all` starts:
 
-If PyDivert is not available, the cloud-independent Layer 7 demo can be run
-in three ordinary terminals instead:
+- Protected App: `http://localhost:3000`
+- Gateway/API: `http://localhost:4000`
+- React/Vite Dashboard: `http://localhost:5173`
+- Windows PyDivert Layer 4 guard (monitor mode)
 
-```bash
+Run the command from Administrator PowerShell. Keep the terminal open. Press
+`Ctrl+C` to stop the stack. If Layer 4 is not required, run these three
+commands in separate ordinary terminals instead:
+
+```powershell
 npm run dev:app
 npm run dev:gateway
 npm run dev:frontend
 ```
 
-Open `http://localhost:5173` in a browser. Layer 4 is optional for the
-dashboard and must be run from an Administrator Windows terminal.
+Then open <http://localhost:5173>.
 
 ### Generate local Layer 4 traffic
 
-With the local Gateway and the Administrator PyDivert process running, use a
-second PowerShell window in the repository folder to create a few local TCP
-connections to Gateway port 4000:
+With the local Gateway and the Administrator PyDivert process running, open a
+second PowerShell window in the repository folder and run:
 
 ```powershell
 1..5 | ForEach-Object { curl.exe -s http://127.0.0.1:4000/ | Out-Null }
 ```
 
-This command sends five local HTTP requests. Each new connection creates TCP
-traffic that the Windows PyDivert agent can observe, so the **Layer 4** page
-can update its SYN, allowed and event telemetry. It is a local Layer 4
-demonstration only; it does not send traffic to Render, does not test an
-external site, and does not create Layer 7 cloud-simulator events. Use the
-dashboard's **Simulator** view separately for the bounded Layer 7 demo.
+This sends five local HTTP requests and creates new TCP connections to port
+4000. PyDivert can observe those SYN packets, so the **Layer 4** page can show
+updated SYN, allowed and event telemetry. This is a local Layer 4 test only;
+it does not send traffic to Render, does not test an external site and does not
+create cloud Layer 7 Simulator events.
 
-## Use the dashboard
+For the cloud Layer 7 demonstration, use the Dashboard's **Simulator** view.
 
-The sidebar provides the following views:
+## Test another public site
 
-- **Dashboard** – overall status, protected target and current traffic health.
-- **Alerts** – security events and warnings generated by the Gateway.
-- **Traffic Monitor** – recent requests, response codes, decisions and latency.
-- **Mitigation** – allow, delay, queue and drop activity.
-- **Policies** – active Layer 7 thresholds and endpoint classifications.
-- **Queue** – bounded heavy-request queue and wait-time telemetry.
-- **Layer 4** – PyDivert health, SYN counters, blocked sources and events. In
-  the Render deployment this view can show the fresh Windows agent snapshot
-  when cloud reporting is configured.
-- **Reports** – export the visible metrics, events and request data.
-- **Simulator** – run a bounded demo scenario. On Render it requires the
-  dashboard admin token and is restricted to the included Protected App; it
-  cannot generate traffic against an external target.
-- **Settings** – select the public site that the Gateway protects.
-- **System Health** – Gateway, database and protected-target health checks.
+The included Protected App is only the default target. To test another site:
 
-All dashboard data is read through the Gateway API. The dashboard does not
-connect directly to MongoDB or to the protected site.
+1. Open **Settings** in the Dashboard.
+2. Enter a public `http://` or `https://` URL.
+3. Enter the configured `SHIELD_ADMIN_TOKEN`.
+4. Click **Check target**, then **Save target**.
+5. Send traffic to the Gateway URL, not directly to the target.
+6. Inspect **Traffic Monitor**, **Mitigation**, **Alerts**, **Queue** and
+   **Reports**.
 
-## Test a different site
+The target does not need AvailabilityShield code. It must be publicly
+reachable from Render and accept ordinary server-to-server HTTP(S) requests.
+Private networks, `localhost`, local IP addresses and targets requiring a
+browser login are outside the supported production demo flow.
 
-The included Protected App is only the default demonstration target. To test
-the project with a site supplied by the lecturer:
-
-1. Open **Settings** in the dashboard.
-2. In **Target URL**, enter the site's public `http://` or `https://` address
-   (for example, `https://example.com`). Do not include a private address,
-   `localhost`, or a local network IP in production.
-3. Enter the configured dashboard admin token in **Admin token**.
-4. Click **Check target**. A successful check displays the site's HTTP status.
-5. Click **Save target**. The active target is stored in MongoDB.
-6. Send traffic to the Gateway URL, not directly to the target. For the live
-   demo use `https://availabilityshield-api.onrender.com/`; locally use
-   `http://localhost:4000/`. The Gateway forwards the same path to the selected
-   site after applying Layer 7 decisions.
-7. Return to **Traffic Monitor**, **Mitigation**, **Alerts** and **Reports** to
-   see the request, decision, status and timing. Response headers include
-   `x-availabilityshield-decision` and `x-availabilityshield-severity`.
-
-The target site does not need AvailabilityShield code. It must be publicly
-reachable by the Render server and accept normal server-to-server HTTP(S)
-requests. Private networks, localhost targets and targets requiring a browser
-login are intentionally outside the supported demo flow.
-
-Example smoke checks:
+Example checks:
 
 ```powershell
 Invoke-RestMethod https://availabilityshield-api.onrender.com/__shield/health
@@ -126,36 +157,71 @@ Invoke-RestMethod https://availabilityshield-api.onrender.com/__shield/target
 Invoke-WebRequest https://availabilityshield-api.onrender.com/
 ```
 
+## Wireshark evidence
+
+Capture on the active network adapter and the Npcap Loopback Adapter when
+testing both layers. Use these Wireshark display filters:
+
+```text
+Cloud HTTPS traffic:
+tcp.port == 443
+
+Local Layer 4 SYN traffic:
+tcp.dstport == 4000 && tcp.flags.syn == 1 && tcp.flags.ack == 0
+```
+
+Save one capture containing all required scenarios as
+`AvailabilityShield-final-capture.pcapng`. HTTPS payloads appear as TCP/TLS;
+their application content is encrypted.
+
 ## Validation
 
-With the protected app and gateway running: `npm run build`, `npm run lint`, `npm test`, and `npm run validate:all`.
+With the local Protected App and Gateway running:
 
-`validate:all` runs frontend structure/unit checks, ESLint, production build, Layer 4 policy checks, and the live backend scenarios. The live backend portion requires the app and gateway; Layer 4 packet enforcement additionally requires PyDivert and Administrator privileges.
+```powershell
+npm run build
+npm run lint
+npm test
+npm run validate:all
+```
 
-The simulator uses an allow-listed scenario set, caps request count and
-concurrency, and never executes a client-provided shell command. In local
-development it targets the local Gateway. The Render **Simulator** tab is
-enabled only for the included Protected App, requires `SHIELD_ADMIN_TOKEN`,
-and is capped at 24 requests with four workers. It is rejected whenever an
-external target is active and must not be used to load-test a third-party site.
-The run is owned by the Gateway and is global to the dashboard: changing
-sections, opening another dashboard tab or refreshing the browser does not
-cancel it. Every dashboard view continues polling the live metrics until the
-run completes or **Cancel simulator** is pressed. A Render service restart ends
-an in-memory run.
+`validate:all` runs frontend tests, ESLint, the production build, Layer 4
+policy checks, cloud Layer 4 persistence checks and backend scenarios. Actual
+PyDivert packet enforcement still requires Windows Administrator privileges.
 
-See [docs/user-guide.md](docs/user-guide.md), [docs/architecture.md](docs/architecture.md),
-[docs/api.md](docs/api.md), [docs/testing.md](docs/testing.md), and
-[docs/demo-plan.md](docs/demo-plan.md).
+## Simulator safety
 
-## Completion checklist
+The Simulator uses an allow-listed scenario set. Cloud mode is limited to the
+included Protected App, at most 24 requests and a maximum concurrency of 4.
+It cannot run against an external target and must not be used to load-test a
+third-party site. The run is owned by the Gateway, so changing Dashboard views
+or refreshing the browser does not cancel it. A Render service restart ends an
+in-memory run.
 
-The repository now includes clean environment handling, one-command startup, a gateway API contract, Vite proxying, page-level React structure, real metrics/queues/events, Layer 4 routes, a safe browser simulator, JSON/CSV/PDF reports, loading/error/disconnected states, ESLint/Vitest coverage, edge-case validation, and the documented demo flow.
+## Deployment notes
 
-## Render free Layer 7 deployment
+Render Free can sleep after inactivity. Set these values in the Render Gateway
+service without committing secrets:
 
-Render can host the React dashboard, Gateway and Protected App for a free demo.
-Apply `render.yaml` and follow [docs/deployment-render.md](docs/deployment-render.md).
-The PyDivert Layer 4 guard remains a local Windows component because it requires
-WinDivert and Administrator privileges. MongoDB Atlas provides the persistent data
-store; never commit its connection string or the dashboard admin token.
+- `MONGODB_URI`
+- `MONGODB_DB_NAME=availabilityshield`
+- `SHIELD_ADMIN_TOKEN`
+- `FRONTEND_ORIGIN`
+- `LAYER4_AGENT_TOKEN` (only when using cloud Layer 4 telemetry)
+
+For the Windows agent, use the same Layer 4 token:
+
+```powershell
+$env:LAYER4_GATEWAY_URL = "https://availabilityshield-api.onrender.com"
+$env:LAYER4_AGENT_ID = "orel-windows"
+$env:LAYER4_AGENT_TOKEN = "the-private-token-configured-in-Render"
+$env:LAYER4_SYNC_INTERVAL_SECONDS = "5"
+npm run dev:layer4
+```
+
+See [docs/deployment-render.md](docs/deployment-render.md),
+[docs/architecture.md](docs/architecture.md),
+[docs/user-guide.md](docs/user-guide.md),
+[docs/api.md](docs/api.md),
+[docs/testing.md](docs/testing.md) and
+[docs/demo-plan.md](docs/demo-plan.md) for more detail.
