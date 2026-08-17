@@ -1,3 +1,7 @@
+require("dotenv").config({
+  path: process.env.DOTENV_CONFIG_PATH || ".env"
+});
+
 const { createHttpClient } = require("../simulator/utils/http-client");
 const {
   runSequentialScenario,
@@ -35,9 +39,18 @@ function printCheck(name, passed, details = "") {
 async function resetDemoState() {
   const directClient = createHttpClient(DIRECT_TARGET);
   const shieldClient = createHttpClient(SHIELD_TARGET);
+  const adminToken = process.env.SHIELD_ADMIN_TOKEN || "";
 
   await directClient.post("/__app/reset");
-  await shieldClient.post("/__shield/reset");
+  await shieldClient.post(
+    "/__shield/reset",
+    {},
+    {
+      headers: adminToken
+        ? { "x-availabilityshield-admin-token": adminToken }
+        : {}
+    }
+  );
 }
 
 async function getJson(client, path) {
@@ -203,7 +216,8 @@ async function validateBasicPreservation() {
   checks.push(printCheck("Basic endpoint remains fully available", basicSummary.status200 === basicRequests, `status200=${basicSummary.status200}/${basicRequests}`));
   checks.push(printCheck("Basic endpoint is not degraded under shield", basicSummary.degraded === 0, `degraded=${basicSummary.degraded}`));
   checks.push(printCheck("Heavy traffic is controlled by queue", heavySummary.queue > 0, `queue=${heavySummary.queue}`));
-  checks.push(printCheck("No heavy request fails during shielded basic preservation", heavySummary.status503 === 0, `status503=${heavySummary.status503}`));
+  checks.push(printCheck("Critical heavy traffic is blocked", heavySummary.drop > 0, `drop=${heavySummary.drop}`));
+  checks.push(printCheck("Dropped heavy traffic returns HTTP 503", heavySummary.status503 === heavySummary.drop, `status503=${heavySummary.status503}, drop=${heavySummary.drop}`));
 
   return checks.every(Boolean);
 }
