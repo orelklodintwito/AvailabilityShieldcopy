@@ -6,6 +6,7 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 const crypto = require("crypto");
+const path = require("path");
 
 const healthRoutes = require("./routes/health.routes");
 const basicRoutes = require("./routes/basic.routes");
@@ -59,6 +60,12 @@ app.post("/__app/reset", (req, res) => {
     message: "Protected app load state was reset",
     timestamp: new Date().toISOString()
   });
+});
+
+// This page is intentionally served by the Protected App. When opened through
+// the Gateway, its relative API calls also pass through the mitigation engine.
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.use(loadStateMiddleware);

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AvailabilityShield Demo Store</title>
+    <style>
+      :root { color: #eaf2ff; background: #07111f; font-family: Inter, system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; background: radial-gradient(circle at 85% 0, #153c73, transparent 34%), #07111f; }
+      main { width: min(1050px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 70px; }
+      .eyebrow { margin: 0 0 10px; color: #69a8ff; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); letter-spacing: -1.8px; }
+      .intro { max-width: 690px; margin: 14px 0 30px; color: #9db3ce; line-height: 1.6; }
+      .gateway-note { margin: 0 0 30px; padding: 13px 15px; border: 1px solid #315d96; border-radius: 12px; color: #c7dcfb; background: #0d2340; font-size: 14px; }
+      .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .card { min-height: 225px; padding: 20px; border: 1px solid #284767; border-radius: 16px; background: linear-gradient(145deg, #112641, #0b192c); box-shadow: 0 16px 36px rgba(0,0,0,.2); display: flex; flex-direction: column; }
+      .card h2 { margin: 0; font-size: 18px; }
+      .card p { flex: 1; color: #96aac3; font-size: 14px; line-height: 1.5; }
+      button { width: 100%; padding: 11px 13px; border: 1px solid #4b8be3; border-radius: 9px; color: #fff; background: linear-gradient(135deg, #2e7bea, #2055ad); font: inherit; font-weight: 700; cursor: pointer; }
+      button:hover:not(:disabled) { filter: brightness(1.12); } button:disabled { opacity: .65; cursor: wait; }
+      .result { min-height: 170px; margin-top: 22px; padding: 20px; border: 1px solid #284967; border-radius: 15px; background: #091727; }
+      .result-header { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+      .result h2 { margin: 0; font-size: 18px; }
+      .spinner { width: 20px; height: 20px; border: 3px solid #275788; border-top-color: #83b9ff; border-radius: 50%; animation: spin 800ms linear infinite; }
+      .hidden { display: none; } @keyframes spin { to { transform: rotate(360deg); } }
+      .status { display: inline-flex; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+      .allow { color: #78f0ae; background: #153d2b; } .delay { color: #ffdd79; background: #4a3b15; } .queue, .limit { color: #ffb66d; background: #4c2a17; } .drop { color: #ff8494; background: #4b1f2b; } .unknown { color: #b8c8dc; background: #20334b; }
+      .message { margin: 14px 0 17px; color: #dce8f8; line-height: 1.5; }
+      dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; } dt { color: #7e96b2; font-size: 11px; } dd { margin: 4px 0 0; color: #eef5ff; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
+      @media (max-width: 850px) { .cards { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 540px) { main { width: min(100% - 24px, 1050px); padding-top: 30px; } .cards, dl { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">AvailabilityShield protected application</p>
+      <h1>AvailabilityShield Demo Store</h1>
+      <p class="intro">Try each feature below. The page sends only relative requests, so opening it through the Gateway demonstrates the live mitigation decision applied to every action.</p>
+      <p class="gateway-note">Open this page via <strong>http://127.0.0.1:4000/</strong> locally, or the public Gateway URL in deployment — never the Protected App URL directly.</p>
+      <section class="cards" aria-label="Protected application actions">
+        <article class="card"><h2>Basic Page</h2><p>A quick, high-priority page request to <code>/api/basic</code>.</p><button data-path="/api/basic">Open basic page</button></article>
+        <article class="card"><h2>Search Products</h2><p>Generates a small search result through <code>/api/search</code>.</p><button data-path="/api/search">Search products</button></article>
+        <article class="card"><h2>Generate Report</h2><p>Runs a heavier report request through <code>/api/report</code>.</p><button data-path="/api/report">Generate report</button></article>
+        <article class="card"><h2>Export Data</h2><p>Runs the controlled heavy export at <code>/api/export</code>.</p><button data-path="/api/export">Export data</button></article>
+      </section>
+      <section class="result" aria-live="polite">
+        <div class="result-header"><h2>Request result</h2><div id="spinner" class="spinner hidden" aria-label="Loading"></div><span id="decision" class="status unknown">Ready</span></div>
+        <p id="message" class="message">Choose an action to see its real response time, HTTP status and AvailabilityShield decision.</p>
+        <dl><div><dt>HTTP status</dt><dd id="http-status">—</dd></div><div><dt>Response time</dt><dd id="response-time">—</dd></div><div><dt>Severity</dt><dd id="severity">—</dd></div><div><dt>Queue wait</dt><dd id="queue-wait">—</dd></div></dl>
+      </section>
+    </main>
+    <script>
+      const output = {
+        spinner: document.getElementById("spinner"), decision: document.getElementById("decision"), message: document.getElementById("message"),
+        status: document.getElementById("http-status"), responseTime: document.getElementById("response-time"), severity: document.getElementById("severity"), queueWait: document.getElementById("queue-wait")
+      };
+      const knownDecisions = new Set(["allow", "delay", "queue", "limit", "drop"]);
+      function setLoading(loading) { output.spinner.classList.toggle("hidden", !loading); document.querySelectorAll("button[data-path]").forEach((button) => button.disabled = loading); }
+      function setDecision(decision) { const value = knownDecisions.has(decision) ? decision : "unknown"; output.decision.className = `status ${value}`; output.decision.textContent = value === "unknown" ? "Ready" : value; }
+      async function run(path) {
+        setLoading(true); setDecision("unknown"); output.message.textContent = `Loading ${path} through AvailabilityShield…`;
+        const startedAt = performance.now();
+        try {
+          const response = await fetch(path);
+          const body = await response.json().catch(() => ({}));
+          const decision = (response.headers.get("x-availabilityshield-decision") || body.decision || "unknown").toLowerCase();
+          const severity = response.headers.get("x-availabilityshield-severity") || body.severity || "normal";
+          const queueWait = Number(response.headers.get("x-availabilityshield-queue-wait-ms") || 0);
+          output.status.textContent = String(response.status); output.responseTime.textContent = `${Math.round(performance.now() - startedAt)} ms`; output.severity.textContent = severity; output.queueWait.textContent = `${queueWait} ms`; setDecision(decision);
+          if (response.status === 503) output.message.textContent = "Request blocked by AvailabilityShield. The request was classified as critical traffic.";
+          else if (decision === "queue" || queueWait > 0) output.message.textContent = `Request queued for ${queueWait} ms. Page loaded successfully after mitigation.`;
+          else output.message.textContent = body.message || `${path} completed successfully through AvailabilityShield.`;
+        } catch (error) {
+          output.status.textContent = "Network error"; output.responseTime.textContent = `${Math.round(performance.now() - startedAt)} ms`; output.severity.textContent = "—"; output.queueWait.textContent = "—"; setDecision("unknown"); output.message.textContent = "The Gateway could not be reached. Make sure this page was opened through AvailabilityShield.";
+        } finally { setLoading(false); }
+      }
+      document.querySelectorAll("button[data-path]").forEach((button) => button.addEventListener("click", () => run(button.dataset.path)));
+    </script>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 const { createHttpClient } = require("./utils/http-client");
-const { runConcurrentScenario } = require("./utils/scenario-runner");
+const { runMixedConcurrentScenario } = require("./utils/scenario-runner");
 
 const target = process.env.TARGET || "http://localhost:4000";
 const client = createHttpClient(target);
@@ -7,29 +7,18 @@ const client = createHttpClient(target);
 async function main() {
   console.log("\n=== Scenario: Critical Mixed Load ===");
 
-  await Promise.all([
-    runConcurrentScenario({
-      name: "Basic endpoint under load",
-      client,
-      path: "/api/basic",
-      requests: 20,
-      concurrency: 4
-    }),
-    runConcurrentScenario({
-      name: "Search endpoint under load",
-      client,
-      path: "/api/search",
-      requests: 35,
-      concurrency: 5
-    }),
-    runConcurrentScenario({
-      name: "Export endpoint under load",
-      client,
-      path: "/api/export",
-      requests: 18,
-      concurrency: 3
-    })
-  ]);
+  const requests = [
+    ...Array(4).fill("/api/basic"),
+    ...Array(4).fill("/api/search"),
+    ...Array(16).fill("/api/export")
+  ];
+
+  await runMixedConcurrentScenario({
+    name: "Critical Load: protected basic traffic with heavy endpoint pressure",
+    client,
+    requests,
+    concurrency: 4
+  });
 }
 
 main();

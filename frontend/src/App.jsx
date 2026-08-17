@@ -61,6 +61,7 @@ export default function App() {
     metrics,
     queue,
     layer4,
+    slowHttp: data.slowHttp || data.overview?.slowHttp || {},
     online,
     loading,
     error,
@@ -86,7 +87,7 @@ export default function App() {
       loading={loading}
       error={error}
       onRefresh={() => loadDashboard()}
-      onReset={reset}
+      onReset={() => reset(simulationController.adminToken)}
       simulation={simulationController.simulation}
       simulationActive={simulationController.simulationActive}
       onCancelSimulation={simulationController.cancelSimulation}

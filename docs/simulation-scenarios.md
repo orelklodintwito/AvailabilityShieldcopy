@@ -1,3 +1,18 @@
 # Simulation scenarios
 
-The Simulation Manager accepts `normal`, `http-flood`, `heavy`, `mitigation-demo` and `basic-preservation`. `mitigation-demo` intentionally repeats the bounded heavy `/api/export` endpoint so the dashboard's Alerts, Mitigation and Queue views visibly demonstrate policy decisions. It caps requests at 200 locally (24 in cloud mode) and concurrency at 10 locally (4 in cloud mode), permits one run at a time, reports progress/results, supports cancellation, and chooses the gateway target. No shell command is accepted from the client.
+The dashboard shows six explicit scenarios:
+
+- **Normal Traffic**, **HTTP Flood**, **Endpoint Abuse** and **Critical Load** are bounded Layer 7 scenarios run through the Gateway.
+- **SYN Flood** and **Slowloris** are local-only Windows exercises. The dashboard displays their PowerShell command but never starts them remotely.
+
+The Simulation Manager accepts `normal`, `http-flood`, `heavy`, `mitigation-demo`, `basic-preservation` and `critical-load`. Critical Load sends exactly 24 requests with four workers: 4 to `/api/basic`, 4 to `/api/search`, and 16 to `/api/export`. Its result records allow, delay, queue, limit and drop counts, response-time average/maximum, queue-wait average/maximum and whether `/api/basic` remained available.
+
+Run Slowloris only after starting the local Gateway:
+
+```powershell
+npm run sim:slowloris
+```
+
+It can only connect to `127.0.0.1:4000`, opens at most 10 sockets (8 by default), sends incomplete HTTP headers in small fragments and ends after a bounded duration. The Gateway closes incomplete headers at `SLOW_HTTP_HEADERS_TIMEOUT_MS` (8 seconds by default), writes a critical `drop` event with the reason `Slow HTTP headers detected: request headers were not completed within the configured timeout`, and exposes active/closed counts through `/__shield/slow-http`.
+
+For the SYN exercise, run `npm run sim:tcp-burst` from an elevated Windows PowerShell while the PyDivert agent is monitoring port 4000. No shell command is accepted from the browser.

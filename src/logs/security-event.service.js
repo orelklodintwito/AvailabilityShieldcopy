@@ -14,8 +14,13 @@ async function writeSecurityEvent(context = {}) {
     originalUrl: context.originalUrl ?? null,
     decision: context.decision ?? "allow",
     severity: context.severity ?? "normal",
+    layer: context.layer ?? "Layer 7",
+    eventType: context.eventType ?? null,
     reason: context.reason ?? null,
     queueWaitMs: context.queueWaitMs ?? 0,
+    connectionOpenedAt: context.connectionOpenedAt ?? null,
+    connectionDurationMs: context.connectionDurationMs ?? null,
+    slowConnectionLimitExceeded: Boolean(context.slowConnectionLimitExceeded),
     timestamp: nowIso()
   };
 
@@ -35,8 +40,13 @@ function mapSecurityEventDocument(document) {
     endpoint: document.endpoint,
     decision: document.decision,
     severity: document.severity,
+    layer: document.layer,
+    eventType: document.eventType,
     reason: document.reason,
     queueWaitMs: document.queueWaitMs,
+    connectionOpenedAt: document.connectionOpenedAt,
+    connectionDurationMs: document.connectionDurationMs,
+    slowConnectionLimitExceeded: Boolean(document.slowConnectionLimitExceeded),
     event: document.event || {}
   };
 }

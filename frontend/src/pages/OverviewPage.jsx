@@ -6,7 +6,7 @@ import TopAttackers from "../components/TopAttackers.jsx";
 
 const number = new Intl.NumberFormat("en-US");
 
-export default function OverviewPage({ metrics, data, queue, layer4, online }) {
+export default function OverviewPage({ metrics, data, queue, layer4, slowHttp, online }) {
   const decisions = metrics.decisions || {};
   const layer4Status = layer4.running ? "Healthy" : layer4.source === "cloud-agent" && layer4.stale ? "Stale" : "Unavailable";
   const mitigated = ["limit", "delay", "queue", "drop"].reduce((sum, key) => sum + (decisions[key] || 0), 0);
@@ -16,7 +16,8 @@ export default function OverviewPage({ metrics, data, queue, layer4, online }) {
     [Ban, "Mitigated", number.format(mitigated), `${number.format(decisions.drop || 0)} dropped`, "red"],
     [AlertTriangle, "Error rate", `${((metrics.errorRate || 0) * 100).toFixed(1)}%`, `${number.format(metrics.totalErrors || 0)} server errors`, "orange"],
     [Server, "Layer 4", layer4Status, `${layer4.stats?.totalTcpSynSeen || 0} SYN observed`, layer4.running ? "green" : "orange"],
-    [CheckCircle2, "Queue", number.format(queue.queuedHeavy || 0), `${queue.activeHeavyForwarded || 0} forwarded`, "purple"]
+    [CheckCircle2, "Queue", number.format(queue.queuedHeavy || 0), `${queue.activeHeavyForwarded || 0} forwarded`, "purple"],
+    [AlertTriangle, "Slow HTTP", number.format(slowHttp?.activeConnections || 0), `${slowHttp?.totalClosed || 0} closed by guard`, (slowHttp?.activeConnections || 0) > 0 ? "red" : "blue"]
   ];
 
   return <>

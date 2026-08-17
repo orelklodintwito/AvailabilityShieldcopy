@@ -12,4 +12,13 @@ describe("shield API", () => {
     globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({ error: { message: "unavailable" } }) });
     await expect(shieldApi.health()).rejects.toThrow("unavailable");
   });
+
+  it("sends the admin token when resetting metrics", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+    await shieldApi.reset("demo-admin-token");
+    expect(fetch).toHaveBeenCalledWith("/__shield/reset", expect.objectContaining({
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-availabilityshield-admin-token": "demo-admin-token" }
+    }));
+  });
 });

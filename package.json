@@ -30,6 +30,7 @@
     "sim:heavy": "node simulator/heavy-endpoint-abuse.js",
     "sim:flood": "node simulator/http-flood.js",
     "sim:critical": "node simulator/critical-mixed-load.js",
+    "sim:slowloris": "node simulator/slowloris.js",
     "sim:compare:heavy": "node simulator/compare-without-with-shield.js",
     "sim:compare:flood": "node simulator/run-flood-comparison.js",
     "sim:basic-preservation": "node simulator/basic-preservation.js",

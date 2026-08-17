@@ -4,6 +4,7 @@ export default function SimulatorPage({
   simulation,
   adminToken,
   simulationError,
+  slowHttp,
   onAdminTokenChange,
   onStartSimulation,
   onCancelSimulation
@@ -12,6 +13,7 @@ export default function SimulatorPage({
     simulation={simulation}
     adminToken={adminToken}
     simulationError={simulationError}
+    slowHttp={slowHttp}
     onAdminTokenChange={onAdminTokenChange}
     onStart={onStartSimulation}
     onCancel={onCancelSimulation}

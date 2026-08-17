@@ -67,6 +67,8 @@ export const shieldApi = {
 
   queue: (options) => request("/__shield/queue", options),
 
+  slowHttp: (options) => request("/__shield/slow-http", options),
+
   snapshots: (limit = 16, options) => request(`/__shield/metric-snapshots?limit=${limit}`, options),
 
   protectedAppLoad: (options) => request("/__shield/protected-app/load", options),
@@ -93,8 +95,11 @@ export const shieldApi = {
     headers: adminToken ? { "x-availabilityshield-admin-token": adminToken } : undefined
   }),
 
-  reset: () =>
+  reset: (adminToken = "") =>
     request("/__shield/reset", {
-      method: "POST"
+      method: "POST",
+      headers: adminToken
+        ? { "x-availabilityshield-admin-token": adminToken }
+        : undefined
     })
 };

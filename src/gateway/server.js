@@ -34,6 +34,11 @@ const {
   isInternalTarget
 } = require("./targets/target-manager");
 const { getDbMode } = require("../db/database");
+const {
+  attachSlowHttpGuard,
+  getSlowHttpSnapshot,
+  resetSlowHttpState
+} = require("./security/slow-http-guard");
 
 const app = express();
 
@@ -234,6 +239,7 @@ app.get("/__shield/overview", async (req, res) => {
       queued: metrics.decisions.queue || 0
     },
     queue,
+    slowHttp: getSlowHttpSnapshot(),
     timestamp: new Date().toISOString()
   });
 });
@@ -320,16 +326,21 @@ function simulationAccess(req, res, next) {
   return next();
 }
 
-app.post("/__shield/reset", developmentOnly, (req, res) => {
+app.post("/__shield/reset", requireAdmin, (req, res) => {
   resetMetrics();
   resetWindows();
   resetQueue();
+  resetSlowHttpState();
 
   res.json({
     status: "reset",
     message: "AvailabilityShield in-memory metrics, windows and queue were reset",
     timestamp: new Date().toISOString()
   });
+});
+
+app.get("/__shield/slow-http", (req, res) => {
+  res.json({ slowHttp: getSlowHttpSnapshot(), timestamp: new Date().toISOString() });
 });
 
 app.get("/__shield/policy", (req, res) => {
@@ -530,12 +541,15 @@ app.use((error, req, res, next) => {
 
 async function start() {
   await initializeTarget();
-  return app.listen(PORT, "0.0.0.0", () => {
+  const server = app.listen(PORT, "0.0.0.0", () => {
     const policy = loadPolicy();
     console.log(`AvailabilityShield Gateway running on port ${PORT}`);
     console.log(`Protected target: ${policy.protectedTarget}`);
     console.log(`Database mode: ${getDbMode()}${getDbMode() === "memory" ? " (set MONGODB_URI for persistence)" : ""}`);
   });
+  const slowHttpConfiguration = attachSlowHttpGuard(server);
+  console.log(`Slow HTTP guard: headers ${slowHttpConfiguration.headersTimeoutMs}ms, max ${slowHttpConfiguration.maxSlowConnectionsPerIp} incomplete connections/IP`);
+  return server;
 }
 
 if (require.main === module) {
