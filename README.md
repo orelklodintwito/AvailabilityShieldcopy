@@ -7,6 +7,7 @@ allowed traffic to the active public target.
 
 ## Live services
 
+- GitHub repository: <https://github.com/orelklodintwito/AvailabilityShieldcopy.git>
 - Dashboard: <https://availabilityshield-dashboard.onrender.com/>
 - Gateway/API: <https://availabilityshield-api.onrender.com/>
 - Protected demo app: <https://availabilityshield-protected-app.onrender.com/>
