@@ -37,4 +37,21 @@
    `LAYER4_*` values, the packet guard still runs locally but cloud reporting
    remains disabled. Never commit the token.
 
+6. Run the Slowloris demo on the local Gateway and forward only its security
+   events to the cloud dashboard. Set these values in the PowerShell window
+   that starts the local Gateway (not on the Render service):
+
+   ```powershell
+   $env:SLOW_HTTP_CLOUD_URL = "https://availabilityshield-api.onrender.com"
+   $env:SLOW_HTTP_AGENT_ID = "orel-windows"
+   $env:SLOW_HTTP_AGENT_TOKEN = "the-same-slow-http-secret-configured-on-Render"
+   npm run dev:gateway
+   ```
+
+   In another PowerShell window, run `npm run sim:slowloris`. The partial
+   header sockets stay on `127.0.0.1:4000`; only the resulting critical drop
+   events are sent to the cloud. The cloud dashboard then shows the agent,
+   source IP, duration and Slowloris alert. Do not configure
+   `SLOW_HTTP_CLOUD_URL` on Render, because Render is the event receiver.
+
 Put IIS or another HTTPS reverse proxy in front of the frontend/gateway. Keep ports 3000 and 4000 private; expose only ports 80/443.

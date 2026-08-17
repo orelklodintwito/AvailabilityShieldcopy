@@ -35,7 +35,11 @@ async function getMongoDb() {
         db.collection("layer4_agents").createIndex({ agentId: 1 }, { unique: true }),
         db.collection("layer4_agents").createIndex({ updatedAt: -1 }),
         db.collection("layer4_agent_events").createIndex({ createdAt: -1 }),
-        db.collection("layer4_agent_events").createIndex({ agentId: 1, timestamp: -1 })
+        db.collection("layer4_agent_events").createIndex({ agentId: 1, timestamp: -1 }),
+        db.collection("slow_http_agents").createIndex({ agentId: 1 }, { unique: true }),
+        db.collection("slow_http_agents").createIndex({ updatedAt: -1 }),
+        db.collection("slow_http_agent_events").createIndex({ createdAt: -1 }),
+        db.collection("slow_http_agent_events").createIndex({ agentId: 1, timestamp: -1 })
       ]);
       return db;
     });

@@ -109,7 +109,7 @@ class CloudSync:
         )
 
         try:
-            with urllib.request.urlopen(request, timeout=4) as response:
+            with urllib.request.urlopen(request, timeout=8) as response:
                 if response.status < 200 or response.status >= 300:
                     raise RuntimeError(f"HTTP {response.status}")
             self.last_error = None

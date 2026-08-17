@@ -28,6 +28,12 @@ async function main() {
   });
   checks.push(["Layer 4 agent endpoint requires bearer token", [401, 503].includes(unauthenticatedLayer4.status)]);
 
+  const unauthenticatedSlowHttp = await gateway.post("/__shield/slow-http/events", {
+    agentId: "validation-agent",
+    events: [{ eventType: "slowloris", timestamp: new Date().toISOString() }]
+  });
+  checks.push(["Slow HTTP agent endpoint requires bearer token", [401, 503].includes(unauthenticatedSlowHttp.status)]);
+
   for (const [name, passed] of checks) console.log(`${passed ? "PASS" : "FAIL"} - ${name}`);
   if (checks.some(([, passed]) => !passed)) process.exit(1);
 }

@@ -19,9 +19,9 @@ export default function EventsPage({ data }) {
       <select aria-label="Decision filter" value={filters.decision} onChange={update("decision")}><option value="all">All decisions</option>{["allow", "limit", "delay", "queue", "drop", "alert"].map((value) => <option key={value}>{value}</option>)}</select>
       <input aria-label="IP filter" value={filters.ip} onChange={update("ip")} placeholder="Filter source IP" />
     </div>
-    <div className="table-scroll"><table><thead><tr><th>Timestamp</th><th>Layer</th><th>Source IP</th><th>Endpoint</th><th>Severity</th><th>Decision</th><th>Connection</th><th>Reason</th><th>Request ID</th></tr></thead><tbody>
+    <div className="table-scroll"><table><thead><tr><th>Timestamp</th><th>Layer</th><th>Agent</th><th>Source IP</th><th>Endpoint</th><th>Severity</th><th>Decision</th><th>Connection</th><th>Reason</th><th>Request ID</th></tr></thead><tbody>
       {events.map((event, index) => <tr key={event.id || event.requestId || index}>
-        <td>{event.timestamp || emptyValue}</td><td>{event.layer || "Layer 7"}</td><td>{event.ip || event.sourceIp || emptyValue}</td><td>{event.endpoint || emptyValue}</td><td>{event.severity || "normal"}</td><td>{event.decision || emptyValue}</td><td>{event.connectionDurationMs == null ? emptyValue : `${event.connectionDurationMs} ms`}</td><td>{event.reason || emptyValue}</td><td>{event.requestId || emptyValue}</td>
+        <td>{event.timestamp || emptyValue}</td><td>{event.layer || "Layer 7"}</td><td>{event.agentId || emptyValue}</td><td>{event.ip || event.sourceIp || emptyValue}</td><td>{event.endpoint || emptyValue}</td><td>{event.severity || "normal"}</td><td>{event.decision || emptyValue}</td><td>{event.connectionDurationMs == null ? emptyValue : `${event.connectionDurationMs} ms`}</td><td>{event.reason || emptyValue}</td><td>{event.requestId || emptyValue}</td>
       </tr>)}
     </tbody></table>{!events.length && <EmptyState label="No events match the current filters." />}</div>
   </section>;

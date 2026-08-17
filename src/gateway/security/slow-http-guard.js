@@ -1,4 +1,5 @@
 const { writeSecurityEvent } = require("../../logs/security-event.service");
+const { sendSlowHttpEvent } = require("./slow-http-cloud.service");
 
 const DEFAULTS = {
   headersTimeoutMs: 8_000,
@@ -92,15 +93,23 @@ function recordDrop(metadata, reason, limitExceeded = false) {
   stats.lastSeenAt = new Date().toISOString();
   state.byIp[metadata.ip] = stats;
 
-  const context = toContext(metadata, reason, limitExceeded);
-  addRecent({
-    ...context,
+  const context = {
+    ...toContext(metadata, reason, limitExceeded),
     timestamp: new Date().toISOString()
+  };
+  addRecent({
+    ...context
   });
 
   writeSecurityEvent(context).catch((error) => {
     console.error(`[AvailabilityShield] slow HTTP event persistence failed: ${error.message}`);
   });
+
+  if (String(process.env.SLOW_HTTP_CLOUD_URL || "").trim()) {
+    sendSlowHttpEvent(context).catch((error) => {
+      console.error(`[AvailabilityShield] slow HTTP cloud sync failed: ${error.message}`);
+    });
+  }
 }
 
 function clearSocket(metadata) {

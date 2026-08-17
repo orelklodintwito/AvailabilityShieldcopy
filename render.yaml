@@ -32,6 +32,10 @@ services:
         sync: false
       - key: LAYER4_AGENT_STALE_MS
         value: "15000"
+      # This token authenticates Slowloris events sent from the local Gateway.
+      # Do not set SLOW_HTTP_CLOUD_URL here: this service is the receiver.
+      - key: SLOW_HTTP_AGENT_TOKEN
+        sync: false
 
   - type: web
     name: availabilityshield-protected-app

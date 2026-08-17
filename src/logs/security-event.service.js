@@ -16,12 +16,13 @@ async function writeSecurityEvent(context = {}) {
     severity: context.severity ?? "normal",
     layer: context.layer ?? "Layer 7",
     eventType: context.eventType ?? null,
+    agentId: context.agentId ?? null,
     reason: context.reason ?? null,
     queueWaitMs: context.queueWaitMs ?? 0,
     connectionOpenedAt: context.connectionOpenedAt ?? null,
     connectionDurationMs: context.connectionDurationMs ?? null,
     slowConnectionLimitExceeded: Boolean(context.slowConnectionLimitExceeded),
-    timestamp: nowIso()
+    timestamp: context.timestamp ?? nowIso()
   };
 
   await insertDocument("security_events", {
@@ -42,6 +43,7 @@ function mapSecurityEventDocument(document) {
     severity: document.severity,
     layer: document.layer,
     eventType: document.eventType,
+    agentId: document.agentId,
     reason: document.reason,
     queueWaitMs: document.queueWaitMs,
     connectionOpenedAt: document.connectionOpenedAt,

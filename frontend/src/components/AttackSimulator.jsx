@@ -5,10 +5,10 @@ import { isSimulationActive } from "../hooks/useSimulationController.js";
 const scenarios = [
   { id: "normal", label: "Normal Traffic", layer: "Cloud / Layer 7", description: "Small healthy traffic sample", requests: 12, concurrency: 2, paths: ["/health", "/api/basic"], apiScenario: "normal" },
   { id: "syn-flood", label: "SYN Flood", layer: "Local Windows / Layer 4", description: "Local TCP SYN observation with PyDivert", localOnly: true, command: "npm run sim:tcp-burst" },
-  { id: "http-flood", label: "HTTP Flood", layer: "Cloud or Local / Layer 7", description: "Bounded burst to basic and search routes", requests: 24, concurrency: 4, paths: ["/api/basic", "/api/search"], apiScenario: "http-flood" },
+  { id: "http-flood", label: "HTTP Flood", layer: "Cloud / Layer 7", description: "Bounded burst to basic and search routes", requests: 24, concurrency: 4, paths: ["/api/basic", "/api/search"], apiScenario: "http-flood" },
   { id: "slowloris", label: "Slowloris", layer: "Local Windows / Layer 7", description: "8 partial-header connections to the local Gateway", localOnly: true, command: "npm run sim:slowloris" },
-  { id: "endpoint-abuse", label: "Endpoint Abuse", layer: "Cloud or Local / Layer 7", description: "Controlled pressure on heavy endpoints", requests: 24, concurrency: 4, paths: ["/api/search", "/api/report", "/api/export"], apiScenario: "heavy" },
-  { id: "critical-load", label: "Critical Load", layer: "Cloud or Local / Layer 7", description: "4 basic + 4 search + 16 export, with 4 workers", requests: 24, concurrency: 4, paths: ["/api/basic", "/api/search", "/api/export"], apiScenario: "critical-load" }
+  { id: "endpoint-abuse", label: "Endpoint Abuse", layer: "Cloud / Layer 7", description: "Controlled pressure on heavy endpoints", requests: 24, concurrency: 4, paths: ["/api/search", "/api/report", "/api/export"], apiScenario: "heavy" },
+  { id: "critical-load", label: "Critical Load", layer: "Cloud / Layer 7", description: "4 basic + 4 search + 16 export, with 4 workers", requests: 24, concurrency: 4, paths: ["/api/basic", "/api/search", "/api/export"], apiScenario: "critical-load" }
 ];
 
 const decisionLabels = ["allow", "delay", "queue", "limit", "drop"];
@@ -31,10 +31,13 @@ function ResultSummary({ simulation }) {
 
 function SlowHttpTelemetry({ slowHttp }) {
   const sources = Object.entries(slowHttp?.byIp || {}).filter(([, value]) => value.activeConnections || value.closed);
+  const agents = slowHttp?.agents || [];
+  const cloudDetected = agents.reduce((total, agent) => total + (agent.totalDetected || 0), 0);
   return <section className="slow-http-telemetry" aria-label="Slow HTTP telemetry">
     <div><AlertTriangle size={17} /><strong>Slow HTTP telemetry</strong></div>
     <span>{slowHttp?.activeConnections || 0} active connections</span><span>{slowHttp?.totalClosed || 0} closed</span><span>{slowHttp?.totalDetected || 0} Slowloris alerts</span>
     {sources.length > 0 && <small>Sources: {sources.map(([ip, value]) => `${ip} (${value.activeConnections || 0} active, ${value.closed || 0} closed)`).join(" · ")}</small>}
+    {agents.length > 0 && <small>Cloud agents: {agents.map((agent) => `${agent.agentId} (${agent.totalClosed || 0} closed)`).join(" · ")} · {cloudDetected} synced alerts</small>}
   </section>;
 }
 

@@ -39,6 +39,10 @@ const {
   getSlowHttpSnapshot,
   resetSlowHttpState
 } = require("./security/slow-http-guard");
+const {
+  saveSlowHttpAgentEvents,
+  getSlowHttpCloudSnapshot
+} = require("./security/slow-http-cloud.service");
 
 const app = express();
 
@@ -339,8 +343,21 @@ app.post("/__shield/reset", requireAdmin, (req, res) => {
   });
 });
 
-app.get("/__shield/slow-http", (req, res) => {
-  res.json({ slowHttp: getSlowHttpSnapshot(), timestamp: new Date().toISOString() });
+app.get("/__shield/slow-http", async (req, res) => {
+  const slowHttp = getSlowHttpSnapshot();
+  try {
+    const cloud = await getSlowHttpCloudSnapshot(clampLimit(req.query.limit, 50, 100));
+    res.json({
+      slowHttp: { ...slowHttp, ...cloud },
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error(`[AvailabilityShield] slow HTTP cloud snapshot failed: ${error.message}`);
+    res.json({
+      slowHttp: { ...slowHttp, agents: [], cloudEvents: [] },
+      timestamp: new Date().toISOString()
+    });
+  }
 });
 
 app.get("/__shield/policy", (req, res) => {
@@ -382,6 +399,33 @@ function requireLayer4Agent(req, res, next) {
     return res.status(401).json({
       error: "INVALID_LAYER4_AGENT_TOKEN",
       message: "A valid Layer 4 agent bearer token is required"
+    });
+  }
+
+  return next();
+}
+
+function requireSlowHttpAgent(req, res, next) {
+  const expected = process.env.SLOW_HTTP_AGENT_TOKEN || "";
+  const authorization = req.get("authorization") || "";
+  const supplied = /^Bearer\s+(.+)$/i.exec(authorization)?.[1]?.trim() || "";
+
+  if (!expected) {
+    return res.status(503).json({
+      error: "SLOW_HTTP_AGENT_TOKEN_NOT_CONFIGURED",
+      message: "The Gateway has not been configured with SLOW_HTTP_AGENT_TOKEN"
+    });
+  }
+
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  const valid = expectedBuffer.length === suppliedBuffer.length
+    && crypto.timingSafeEqual(expectedBuffer, suppliedBuffer);
+
+  if (!valid) {
+    return res.status(401).json({
+      error: "INVALID_SLOW_HTTP_AGENT_TOKEN",
+      message: "A valid Slow HTTP agent bearer token is required"
     });
   }
 
@@ -480,6 +524,15 @@ app.post("/__shield/layer4/events", requireLayer4Agent, async (req, res) => {
     return res.status(202).json({ accepted: true, ...result, timestamp: new Date().toISOString() });
   } catch (error) {
     return res.status(400).json({ error: error.code || "INVALID_LAYER4_EVENTS", message: error.message });
+  }
+});
+
+app.post("/__shield/slow-http/events", requireSlowHttpAgent, async (req, res) => {
+  try {
+    const result = await saveSlowHttpAgentEvents(req.body || {});
+    return res.status(202).json({ accepted: true, ...result, timestamp: new Date().toISOString() });
+  } catch (error) {
+    return res.status(400).json({ error: error.code || "INVALID_SLOW_HTTP_EVENT", message: error.message });
   }
 });
 

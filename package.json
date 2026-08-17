@@ -38,6 +38,8 @@
     "validate:backend:edge": "node validation/backend-edge-validation.js",
     "validate:layer4": "node validation/layer4-validation.js",
     "validate:layer4:cloud": "node validation/layer4-cloud-validation.js",
+    "validate:slow-http:cloud": "node validation/slow-http-cloud-validation.js",
+    "validate:slow-http:integration": "node validation/slow-http-local-cloud-validation.js",
     "test": "node validation/frontend-validation.js && node validation/unit-validation.js && npm --prefix frontend run test",
     "lint": "npm --prefix frontend run lint",
     "validate:frontend": "npm test && npm run lint && npm --prefix frontend run build",
