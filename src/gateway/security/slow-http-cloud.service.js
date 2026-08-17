@@ -1,9 +1,8 @@
 const axios = require("axios");
 const {
-  findOneDocument,
   findRecentDocuments,
   insertDocument,
-  upsertDocument,
+  incrementDocument,
   safeJson
 } = require("../../db/database");
 const { writeSecurityEvent } = require("../../logs/security-event.service");
@@ -133,9 +132,6 @@ async function saveSlowHttpAgentEvents(payload = {}) {
     throw error;
   }
 
-  const existing = await findOneDocument("slow_http_agents", { agentId });
-  const totalDetected = finiteNonNegative(existing?.totalDetected) + events.length;
-  const totalClosed = finiteNonNegative(existing?.totalClosed) + events.length;
   const latestTimestamp = events.reduce((latest, event) => (
     !latest || event.timestamp > latest ? event.timestamp : latest
   ), null);
@@ -150,15 +146,21 @@ async function saveSlowHttpAgentEvents(payload = {}) {
     await writeSecurityEvent(event);
   }
 
-  await upsertDocument("slow_http_agents", { agentId }, {
+  const agent = await incrementDocument("slow_http_agents", { agentId }, {
+    totalDetected: events.length,
+    totalClosed: events.length
+  }, {
     agentId,
     lastSeenAt: new Date(),
-    lastEventAt: latestTimestamp,
-    totalDetected,
-    totalClosed
+    lastEventAt: latestTimestamp
   });
 
-  return { agentId, accepted: events.length, totalDetected, totalClosed };
+  return {
+    agentId,
+    accepted: events.length,
+    totalDetected: finiteNonNegative(agent?.totalDetected),
+    totalClosed: finiteNonNegative(agent?.totalClosed)
+  };
 }
 
 async function getSlowHttpCloudSnapshot(limit = 50) {

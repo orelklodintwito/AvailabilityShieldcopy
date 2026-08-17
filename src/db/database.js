@@ -138,6 +138,41 @@ async function upsertDocument(collectionName, filter, document) {
   return record;
 }
 
+async function incrementDocument(collectionName, filter, increments = {}, document = {}) {
+  const db = await getMongoDb();
+  const updatedAt = new Date();
+
+  if (db) {
+    const result = await db.collection(collectionName).findOneAndUpdate(
+      filter,
+      {
+        $inc: increments,
+        $set: { ...document, updatedAt },
+        $setOnInsert: { createdAt: updatedAt }
+      },
+      { upsert: true, returnDocument: "after" }
+    );
+    return result?.value ?? result;
+  }
+
+  const records = getCollectionMemory(collectionName);
+  const index = records.findIndex((item) => matchesFilter(item, filter));
+  const current = index >= 0 ? records[index] : { _id: String(++memoryId), createdAt: updatedAt };
+  const record = {
+    ...current,
+    ...filter,
+    ...document,
+    ...Object.fromEntries(Object.entries(increments).map(([key, value]) => [
+      key,
+      (Number(current[key]) || 0) + (Number(value) || 0)
+    ])),
+    updatedAt
+  };
+  if (index >= 0) records[index] = record;
+  else records.push(record);
+  return record;
+}
+
 function safeJson(value) {
   try {
     return JSON.parse(JSON.stringify(value ?? null));
@@ -172,6 +207,7 @@ module.exports = {
   findRecentDocuments,
   findOneDocument,
   upsertDocument,
+  incrementDocument,
   safeJson,
   parseJson,
   closeDb
