@@ -101,11 +101,12 @@ function recordDrop(metadata, reason, limitExceeded = false) {
     ...context
   });
 
-  writeSecurityEvent(context).catch((error) => {
-    console.error(`[AvailabilityShield] slow HTTP event persistence failed: ${error.message}`);
-  });
-
-  if (String(process.env.SLOW_HTTP_CLOUD_URL || "").trim()) {
+  const cloudUrl = String(process.env.SLOW_HTTP_CLOUD_URL || "").trim();
+  if (!cloudUrl) {
+    writeSecurityEvent(context).catch((error) => {
+      console.error(`[AvailabilityShield] slow HTTP event persistence failed: ${error.message}`);
+    });
+  } else {
     sendSlowHttpEvent(context).catch((error) => {
       console.error(`[AvailabilityShield] slow HTTP cloud sync failed: ${error.message}`);
     });
